@@ -1015,26 +1015,29 @@ class HTTPDetector:
 
         baseline = self.get_baseline()
 
-        log("=" * 60)
-        log(f"[*] Testing {len(params)} parameter(s) via "
-            f"{self.template.method} ({self.threads} thread(s))")
-        log("=" * 60)
+        # params / headers set to None: that phase is skipped (--only).
+        if params is not None:
+            log("=" * 60)
+            log(f"[*] Testing {len(params)} parameter(s) via "
+                f"{self.template.method} ({self.threads} thread(s))")
+            log("=" * 60)
 
-        self.console.start_progress("Parameters", len(params))
-        self._run_pool(params, self.test_parameter, baseline)
-        self.console.end_progress()
+            self.console.start_progress("Parameters", len(params))
+            self._run_pool(params, self.test_parameter, baseline)
+            self.console.end_progress()
+            log()
 
-        log()
-        log("=" * 60)
-        log(f"[*] Testing {len(headers)} HTTP header(s) "
-            f"({self.threads} thread(s))")
-        log("=" * 60)
+        if headers is not None:
+            log("=" * 60)
+            log(f"[*] Testing {len(headers)} HTTP header(s) "
+                f"({self.threads} thread(s))")
+            log("=" * 60)
 
-        self.console.start_progress("Headers", len(headers))
-        self._run_pool(headers, self.test_header, baseline)
-        self.console.end_progress()
+            self.console.start_progress("Headers", len(headers))
+            self._run_pool(headers, self.test_header, baseline)
+            self.console.end_progress()
+            log()
 
-        log()
         log("[*] Scan completed.")
 
 
@@ -1044,6 +1047,7 @@ EXAMPLES = """\
 examples:
   webminer.py -u https://target/page
   webminer.py -r request.txt -v
+  webminer.py -r request.txt -o headers
   webminer.py -r request.txt -p params.txt -H headers.txt -w 10
   webminer.py -u https://target/login -m POST --no-cookie
   webminer.py -r request.txt -x http://127.0.0.1:8080 -k
@@ -1090,6 +1094,11 @@ def build_parser():
     request.add_argument("--no-cookie", action="store_true",
                          help="don't collect the cookies set by the server "
                               "on the first request")
+
+    request.add_argument("-o", "--only", choices=["params", "headers"],
+                         metavar="WHAT",
+                         help="test only 'params' or only 'headers' "
+                              "(default: both)")
 
     wordlists = parser.add_argument_group("wordlists")
     wordlists.add_argument("-p", "--params", metavar="FILE",
@@ -1197,13 +1206,17 @@ def main():
         use_cookies=not args.no_cookie,
     )
 
-    params = detector.load_candidates(
-        args.params, DEFAULT_PARAMS_FILE, FALLBACK_PARAMS
-    )
-    headers = detector.load_candidates(
-        args.headers, DEFAULT_HEADERS_FILE, FALLBACK_HEADERS,
-        case_insensitive=True,
-    )
+    # None = that phase is skipped (--only).
+    params = headers = None
+    if args.only != "headers":
+        params = detector.load_candidates(
+            args.params, DEFAULT_PARAMS_FILE, FALLBACK_PARAMS
+        )
+    if args.only != "params":
+        headers = detector.load_candidates(
+            args.headers, DEFAULT_HEADERS_FILE, FALLBACK_HEADERS,
+            case_insensitive=True,
+        )
 
     location = {"query": "query string", "form": "form body",
                 "json": "JSON body"}[detector.param_location]
@@ -1215,15 +1228,18 @@ def main():
         log(f"[*] Request file: {args.request} "
             f"({len(template.headers)} header(s), "
             f"{len(template.body)}-byte body)")
-    log(f"[*] Parameters sent in: {location}")
+    if params is not None:
+        log(f"[*] Parameters sent in: {location}")
     log(f"[*] Threads: {args.threads}")
     log(f"[*] User-Agent: {get_header(template.headers, 'User-Agent')}")
     log(f"[*] HTTP version: {http_version}")
     if args.proxy:
         log(f"[*] Proxy: {args.proxy}"
             + (" (TLS verification disabled)" if args.insecure else ""))
-    log(f"[*] Parameters to test: {len(params)}")
-    log(f"[*] Headers to test: {len(headers)}")
+    if params is not None:
+        log(f"[*] Parameters to test: {len(params)}")
+    if headers is not None:
+        log(f"[*] Headers to test: {len(headers)}")
     log()
 
     try:
@@ -1234,6 +1250,11 @@ def main():
         sys.exit(130)
     except (ValueError, requests.RequestException) as error:
         log(f"[!] Fatal error: {error}")
+        if isinstance(error, requests.exceptions.SSLError) \
+                and not args.insecure:
+            log("[!] TLS verification failed (self-signed certificate or "
+                "interception proxy such as Burp/ZAP): use -k/--insecure "
+                "to skip certificate verification")
         sys.exit(1)
 
 
