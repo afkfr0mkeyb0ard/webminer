@@ -1434,7 +1434,6 @@ Original-Remote-Addr
 originator
 Originator
 ORIGINATOR
-origin~https://%s.%h
 origintoken
 orig_path_info
 Orig_path_info
