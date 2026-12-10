@@ -120,6 +120,11 @@ class Console:
                  f"Duration: {int(elapsed * 1000)}ms]")
         self.log(f"{label:<50} {self._paint(stats, response.status_code)}")
 
+    def style(self, text, code):
+        """Wrap text in an ANSI color code (no-op when colors are off:
+        output redirected to a file, or NO_COLOR set)."""
+        return f"\033[{code}m{text}\033[0m" if self._color else text
+
     def _paint(self, text, status):
         if not self._color:
             return text
@@ -904,20 +909,24 @@ class HTTPDetector:
 
                 if confirmed:
                     shown = all_diffs[-1] if all_diffs else differences
-                    lines = [f"[+] Likely recognized parameter: "
-                             f"{parameter}={value}"]
-                    lines += [f"    {d}" for d in shown]
+                    lines = [self.console.style(
+                        f"[+] Likely recognized parameter: "
+                        f"{parameter}={value}", "1;32")]
+                    lines += [self.console.style(f"    {d}", "36")
+                              for d in shown]
                     self.console.log("\n".join(lines))
                     break  # no need to try other values for this param
                 else:
-                    self.console.log(f"[~] Unconfirmed (noise?): "
-                                     f"{parameter}={value} -- skipped")
+                    self.console.log(self.console.style(
+                        f"[~] Unconfirmed (noise?): "
+                        f"{parameter}={value} -- skipped", "33"))
 
                 time.sleep(self.delay)
 
             except requests.RequestException as error:
-                self.console.log(
-                    f"[!] Error testing parameter {parameter}: {error}")
+                self.console.log(self.console.style(
+                    f"[!] Error testing parameter {parameter}: {error}",
+                    "31"))
 
     def test_header(self, baseline, header):
         """Test a single HTTP header, confirming any apparent hit."""
@@ -940,17 +949,21 @@ class HTTPDetector:
 
             if confirmed:
                 shown = all_diffs[-1] if all_diffs else differences
-                lines = [f"[+] Likely recognized header: {header}"]
-                lines += [f"    {d}" for d in shown]
+                lines = [self.console.style(
+                    f"[+] Likely recognized header: {header}", "1;32")]
+                lines += [self.console.style(f"    {d}", "36")
+                          for d in shown]
                 self.console.log("\n".join(lines))
             else:
-                self.console.log(f"[~] Unconfirmed (noise?): "
-                                 f"header {header} -- skipped")
+                self.console.log(self.console.style(
+                    f"[~] Unconfirmed (noise?): "
+                    f"header {header} -- skipped", "33"))
 
             time.sleep(self.delay)
 
         except requests.RequestException as error:
-            self.console.log(f"[!] Error testing header {header}: {error}")
+            self.console.log(self.console.style(
+                f"[!] Error testing header {header}: {error}", "31"))
 
     # --- orchestration ------------------------------------------------
 
@@ -1249,7 +1262,7 @@ def main():
         log("[!] Interrupted")
         sys.exit(130)
     except (ValueError, requests.RequestException) as error:
-        log(f"[!] Fatal error: {error}")
+        log(console.style(f"[!] Fatal error: {error}", "1;31"))
         if isinstance(error, requests.exceptions.SSLError) \
                 and not args.insecure:
             log("[!] TLS verification failed (self-signed certificate or "
