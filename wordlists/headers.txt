@@ -963,7 +963,6 @@ HOME
 host
 Host
 HOST
-host~%h:%s
 hosti
 Hosti
 HOSTI
@@ -1759,7 +1758,6 @@ Referer
 Referer 
 REFERER
 REFERER 
-referer~http://%s.%h/
 referrer
 Referrer
 REFERRER
@@ -2859,7 +2857,6 @@ x-forwarded-host
 X-Forwarded-Host
 X_Forwarded_Host
 X-FORWARDED-HOST
-x-forwarded-host~%s.%h
 X-Forwarded-IP
 X_Forwarded_IP
 x-forwarded-port
@@ -2881,7 +2878,6 @@ x-forwarded-server
 X-Forwarded-Server
 X_Forwarded_Server
 X-FORWARDED-SERVER
-x-forwarded-server~%s.%h
 x-forwarded-ssl
 X-Forwarded-Ssl
 X-Forwarded-Ssl 
@@ -3167,7 +3163,6 @@ x-original-url
 X-Original-Url
 X-Original-URL
 X-ORIGINAL-URL
-x-original-url~/%s
 x-original-user-agent
 X-Original-User-Agent
 X-ORIGINAL-USER-AGENT
@@ -3287,7 +3282,6 @@ x-rewrite-url
 X-Rewrite-Url
 X-Rewrite-URL
 X-REWRITE-URL
-x-rewrite-url~/%s
 x-rfui-request-context
 X-Role
 xroxy-connection
